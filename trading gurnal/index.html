@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Advanced Trading Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {font-family: Arial; background:#0c6b7e; color:white;}
+.container {padding:20px;}
+.card {background:
+    #000000; padding:15px; border-radius:10px; margin:10px;}
+.flex {display:flex; gap:10px; flex-wrap:wrap;}
+input, select, button {padding:10px; border:none; border-radius:5px;}
+button {background:#3b82f6; color:white; cursor:pointer;}
+table {width:100%; border-collapse:collapse;}
+th, td {padding:10px; text-align:center;}
+th {background:#bd1e51;}
+.profit {color:#22c55e;} .loss {color:#ef4444;}
+.chart-box {display:flex; justify-content:center;}
+#pieChart {max-width:260px; max-height:260px;}
+</style>
+</head>
+<body>
+<div class="container">
+<h1> Trading dash board </h1>
+
+<div class="card">
+<h3>Add / Edit Trade</h3>
+<div class="flex">
+<input type="hidden" id="editIndex">
+<input type="date" id="date">
+<select id="type">
+<option value="BUY">BUY</option>
+<option value="SELL">SELL</option>
+</select>
+<input type="text" id="symbol" placeholder="Symbol">
+<input type="number" id="entry" placeholder="Entry">
+<input type="number" id="exit" placeholder="Exit">
+<input type="number" id="qty" placeholder="Qty">
+<button onclick="saveTrade()">Save</button>
+</div>
+</div>
+
+<div class="flex">
+<div class="card"><h3>Win Rate</h3><h2 id="winrate">0%</h2></div>
+<div class="card"><h3>Monthly P&L</h3><h2 id="monthly">0</h2></div>
+<div class="card"><h3>Net P&L</h3><h2 id="netpnl">0</h2></div>
+</div>
+
+<div class="card chart-box">
+<canvas id="pieChart"></canvas>
+</div>
+
+<div class="card">
+<h3>Trades</h3>
+<table>
+<thead>
+<tr><th>Date</th><th>Type</th><th>Symbol</th><th>P&L</th><th>Action</th></tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+let trades = JSON.parse(localStorage.getItem("trades")) || [];
+let pieChart;
+
+function saveTrade(){
+let index = document.getElementById("editIndex").value;
+let date = document.getElementById("date").value;
+let type = document.getElementById("type").value;
+let symbol = document.getElementById("symbol").value;
+let entry = +document.getElementById("entry").value;
+let exit = +document.getElementById("exit").value;
+let qty = +document.getElementById("qty").value;
+
+// correct BUY/SELL P&L
+let pnl = type === 'BUY' ? (exit-entry)*qty : (entry-exit)*qty;
+
+if(index === ""){
+trades.push({date,type,symbol,pnl});
+}else{
+trades[index] = {date,type,symbol,pnl};
+document.getElementById("editIndex").value="";
+}
+
+save();
+render();
+}
+
+function editTrade(i){
+let t = trades[i];
+document.getElementById("editIndex").value = i;
+document.getElementById("date").value = t.date;
+document.getElementById("type").value = t.type;
+document.getElementById("symbol").value = t.symbol;
+}
+
+function removeTrade(i){
+trades.splice(i,1);
+save();
+render();
+}
+
+function save(){
+localStorage.setItem("trades", JSON.stringify(trades));
+}
+
+function render(){
+let table = document.getElementById("table");
+table.innerHTML="";
+let wins=0, total=trades.length;
+let monthly=0;
+let net=0;
+let now=new Date();
+
+trades.forEach((t,i)=>{
+net += t.pnl;
+if(t.pnl>0){ wins++; }
+
+let d=new Date(t.date);
+if(d.getMonth()===now.getMonth()) monthly+=t.pnl;
+
+let row=`<tr>
+<td>${t.date}</td>
+<td>${t.type}</td>
+<td>${t.symbol}</td>
+<td class="${t.pnl>=0?'profit':'loss'}">${t.pnl.toFixed(2)}</td>
+<td>
+<button onclick="editTrade(${i})">Edit</button>
+<button onclick="removeTrade(${i})">Delete</button>
+</td>
+</tr>`;
+
+table.innerHTML+=row;
+});
+
+let winrate = total? ((wins/total)*100).toFixed(1):0;
+document.getElementById("winrate").innerText=winrate+"%";
+document.getElementById("monthly").innerText=monthly.toFixed(2);
+
+// net pnl display with color
+let el = document.getElementById("netpnl");
+el.innerText = net.toFixed(2);
+el.style.color = net>=0 ? '#22c55e' : '#ef4444';
+
+// PIE CHART
+if(pieChart) pieChart.destroy();
+
+const centerText = {
+    id: 'centerText',
+    beforeDraw(chart) {
+        const {width,height} = chart;
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.font = "bold 16px Arial";
+        ctx.fillStyle = "white";
+        ctx.textAlign = "center";
+        ctx.fillText("Total", width/2, height/2 - 10);
+        ctx.font = "bold 22px Arial";
+        ctx.fillText(trades.length, width/2, height/2 + 15);
+        ctx.restore();
+    }
+};
+
+pieChart = new Chart(document.getElementById("pieChart"),{
+type:'doughnut',
+data:{
+labels:['Winning','Losing'],
+datasets:[{
+data:[wins, total-wins],
+backgroundColor:['#22c55e','#ef4444'],
+borderWidth:0
+}]
+},
+options:{
+responsive:true,
+plugins:{legend:{labels:{color:'white'}}},
+cutout:'85%'
+},
+plugins:[centerText]
+});
+}
+
+render();
+</script>
+
+</body>
+</html>

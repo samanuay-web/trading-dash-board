@@ -1,0 +1,52 @@
+body {
+    font-family: Arial;
+    background: #0f172a;
+    color: white;
+}
+
+.container {
+    padding: 20px;
+}
+
+.card {
+    background: #1e293b;
+    padding: 15px;
+    border-radius: 10px;
+    margin: 10px 0;
+}
+
+input, select, button {
+    padding: 10px;
+    margin: 5px;
+    border-radius: 5px;
+    border: none;
+}
+
+button {
+    background: #3b82f6;
+    color: white;
+    cursor: pointer;
+}
+
+.chart-box {
+    display: flex;
+    justify-content: center;
+}
+
+#pieChart {
+    width: 250px !important;
+    height: 250px !important;
+}
+
+/* Table */
+table {
+    width: 100%;
+    text-align: center;
+}
+
+th {
+    background: #334155;
+}
+
+.profit { color: #22c55e; }
+.loss { color: #ef4444; }
